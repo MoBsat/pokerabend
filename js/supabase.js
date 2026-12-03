@@ -2,7 +2,9 @@ import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
 export const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: {
-    flowType: 'pkce',          // Bestätigungslinks kommen als ?code=… zurück (kollidiert nicht mit dem #-Routing)
+    // 'implicit': Links aus Bestätigungs- und Reset-Mails funktionieren auch auf einem anderen Gerät
+    // (bei 'pkce' nur im selben Browser, in dem sie angefordert wurden)
+    flowType: 'implicit',
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,

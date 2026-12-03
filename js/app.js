@@ -81,7 +81,8 @@ function header() {
 let renderToken = 0;
 export async function render() {
   const token = ++renderToken;
-  const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  const raw = /access_token=|refresh_token=|error=/.test(location.hash) ? '' : location.hash;
+  const parts = raw.replace(/^#\/?/, '').split('/').filter(Boolean);
 
   let view;
   if (state.recovery) view = recoveryView;
@@ -158,13 +159,21 @@ sb.auth.onAuthStateChange((event, session) => {
   state.session = session;
   if (event === 'PASSWORD_RECOVERY') state.recovery = true;
   if (event === 'SIGNED_OUT') { state.recovery = false; state.profile = null; state.player = null; }
+  // Anmeldedaten aus dem Mail-Link (#access_token=…) aus der Adresszeile entfernen
+  if (/access_token=|refresh_token=/.test(location.hash)) {
+    history.replaceState(null, '', location.pathname);
+  }
   if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') return;
   // Supabase empfiehlt, im Callback keine weiteren Supabase-Aufrufe direkt zu awaiten
   setTimeout(async () => {
     try { await loadProfile(); } catch (e) { console.error(e); toast(errMsg(e), 'error'); }
     if (!initialized) {
       initialized = true;
-      if (linkError) toast(linkError.replace(/\+/g, ' '), 'error');
+      if (linkError) {
+        const msg = linkError.replace(/\+/g, ' ');
+        toast(/expired|invalid/i.test(msg)
+          ? 'Der Link ist ungültig oder abgelaufen. Bitte fordere einen neuen an.' : msg, 'error');
+      }
       else if (hadCode && !session) toast('E-Mail bestätigt. Bitte melde dich jetzt an.', 'success');
     }
     render();
