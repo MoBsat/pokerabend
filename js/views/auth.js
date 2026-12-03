@@ -110,11 +110,16 @@ export function recoveryView() {
           const { error } = await sb.auth.updateUser({ password: f.password });
           if (error) throw error;
         }, { btn: e.submitter, ok: 'Passwort geändert.' });
-        if (okay) { state.recovery = false; render(); }
+        if (okay) { state.recovery = false; await loadProfile(); render(); }
       } },
         h('label', { class: 'field' }, h('span', {}, 'Neues Passwort'),
           h('input', { name: 'password', type: 'password', minlength: 8, required: true, autocomplete: 'new-password' })),
         h('label', { class: 'field' }, h('span', {}, 'Wiederholen'),
           h('input', { name: 'password2', type: 'password', minlength: 8, required: true, autocomplete: 'new-password' })),
-        h('button', { class: 'btn primary block', type: 'submit' }, 'Speichern'))));
+        h('button', { class: 'btn primary block', type: 'submit' }, 'Speichern'),
+        h('button', { class: 'btn link', type: 'button', onclick: async () => {
+          state.recovery = false;
+          await sb.auth.signOut();
+          render();
+        } }, 'Abbrechen'))));
 }
