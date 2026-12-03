@@ -25,6 +25,9 @@ const params = new URLSearchParams(location.search);
 const hashParams = new URLSearchParams(location.hash.replace(/^#/, ''));
 const linkError = params.get('error_description') || hashParams.get('error_description');
 const hadCode = params.has('code');
+// Geräteübergreifende Links aus der Mail: ?token_hash=…&type=recovery|email|signup
+const tokenHash = params.get('token_hash');
+const otpType = params.get('type');
 if (params.toString() || hashParams.has('error')) {
   history.replaceState(null, '', location.pathname + (hashParams.has('error') ? '' : location.hash));
 }
@@ -132,6 +135,23 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && Date.now() - lastShown > 30000 && state.session) render();
   if (document.visibilityState === 'hidden') lastShown = Date.now();
 });
+
+// Link aus der Mail bestätigen (funktioniert auch auf einem anderen Gerät als dem, auf dem er angefordert wurde)
+if (tokenHash && ['recovery', 'email', 'signup', 'invite', 'magiclink'].includes(otpType)) {
+  sb.auth.verifyOtp({ token_hash: tokenHash, type: otpType }).then(({ error }) => {
+    if (error) {
+      toast('Der Link ist ungültig oder abgelaufen. Bitte fordere einen neuen an.', 'error');
+      return;
+    }
+    if (otpType === 'recovery') {
+      state.recovery = true;
+      toast('Bitte setze jetzt dein neues Passwort.');
+    } else {
+      toast('E-Mail bestätigt.', 'success');
+    }
+    setTimeout(render, 50);
+  });
+}
 
 let initialized = false;
 sb.auth.onAuthStateChange((event, session) => {
